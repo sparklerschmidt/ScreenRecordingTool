@@ -349,9 +349,17 @@ function setSys(on){
     if(!tracks.length)toast('当前画面源没有声音：请重新「选择录制内容」，并在浏览器弹窗中勾选“分享音频”');
     if(tracks.length){
       ensureAudio();
-      if(mixDest&&!sysNode){sysNode=audioCtx.createMediaStreamSource(state.screen);sysNode.connect(mixDest);}
+      if(mixDest&&!sysNode){
+        // 只获取音频轨创建 MediaStream，避免不必要的视频轨
+        const audioOnlyStream=new MediaStream(tracks);
+        sysNode=audioCtx.createMediaStreamSource(audioOnlyStream);
+        sysNode.connect(mixDest);
+      }
     }
-  }else if(sysNode){try{sysNode.disconnect();}catch(e){}sysNode=null;}
+  }else{
+    if(sysNode){try{sysNode.disconnect();}catch(e){}}
+    sysNode=null;  // 必须置 null，否则再次开启时无法重新连接
+  }
   updateUI();
 }
 
